@@ -690,7 +690,9 @@ function showBanner(text){
 // ── INIT / RESET ─────────────────────────────────────
 function initGame(){
   buildTrack();
-  pos=0; speed=0; playerX=0;
+  // Start pos ahead so camera Z is always positive from frame 1
+  pos=Math.round(CAMERA_DEPTH*CAMERA_HEIGHT)+SEG_LENGTH*2;
+  speed=0; playerX=0;
   hp=100; score=0; km=0;
   invincible=0; bannerTimer=0; flashTimer=0;
   nearMissTimer=0; nearMissCount=0;
@@ -896,7 +898,9 @@ function render(){
   // Collect visible segments
   const visSegs=[];
   let x=0, maxy=H;
-  let segZ=camZ;
+  // camZ might be slightly negative at game start; clamp to 0 for segment lookup
+  const startZ=Math.max(0, camZ);
+  let segZ=startZ;
   for(let i=0;i<DRAW_DIST;i++){
     const seg=findSeg(segZ+i*SEG_LENGTH);
     if(!seg) continue;
@@ -934,8 +938,8 @@ function render(){
     // Draw cars on this segment
     for(const c of cars){
       const cz=c.z%(NUM_SEGS*SEG_LENGTH);
-      const sz=segZ+i*SEG_LENGTH;
-      const sz2=segZ+(i+1)*SEG_LENGTH;
+      const sz=startZ+i*SEG_LENGTH;
+      const sz2=startZ+(i+1)*SEG_LENGTH;
       if(cz>=sz&&cz<sz2){
         const pct=(cz-sz)/SEG_LENGTH;
         const scrX=p1s.x+(p2s.x-p1s.x)*pct + c.x*(p1s.w+(p2s.w-p1s.w)*pct);
@@ -949,8 +953,8 @@ function render(){
     for(const o of obstacles){
       if(o.hit) continue;
       const oz=o.z%(NUM_SEGS*SEG_LENGTH);
-      const sz=segZ+i*SEG_LENGTH;
-      const sz2=segZ+(i+1)*SEG_LENGTH;
+      const sz=startZ+i*SEG_LENGTH;
+      const sz2=startZ+(i+1)*SEG_LENGTH;
       if(oz>=sz&&oz<sz2){
         const pct=(oz-sz)/SEG_LENGTH;
         const scrX=p1s.x+(p2s.x-p1s.x)*pct + o.x*(p1s.w+(p2s.w-p1s.w)*pct);
