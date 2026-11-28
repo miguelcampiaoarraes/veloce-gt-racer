@@ -77,4 +77,9 @@ retro-realistic-racer/
 
 ## 🚀 Como Executar
 
-Basta abrir o arquivo [index.html](file:///C:/Users/Miguel%20lindo/.gemini/antigravity/scratch/retro-realistic-racer/index.html) diretamente em qualquer navegador moderno (Google Chrome, Microsoft Edge, Firefox, Safari ou Opera), ou servir através de qualquer servidor HTTP de sua preferência.
+### 🌐 Jogar Online (GitHub Pages)
+Você pode jogar diretamente no seu navegador através do link:
+👉 **[https://miguelcampiaoarraes.github.io/veloce-gt-racer/](https://miguelcampiaoarraes.github.io/veloce-gt-racer/)**
+
+### 💻 Execução Local
+Basta abrir o arquivo [index.html](index.html) diretamente em qualquer navegador moderno (Google Chrome, Microsoft Edge, Firefox, Safari ou Opera), ou servir através de qualquer servidor HTTP de sua preferência.
