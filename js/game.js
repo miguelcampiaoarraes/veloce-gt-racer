@@ -76,8 +76,16 @@ class GameManager {
     }
 
     start() {
-        this.audio.init();
-        this.hud.init();
+        try {
+            this.audio.init();
+        } catch (e) {
+            console.warn('AudioEngine init error:', e);
+        }
+        try {
+            this.hud.init();
+        } catch (e) {
+            console.warn('HUDManager init error:', e);
+        }
         this.isRunning = true;
         this.isPaused = false;
         this.lastTime = performance.now();
@@ -495,7 +503,11 @@ class GameManager {
         // Base inferior da carroceria
         this.ctx.fillStyle = bodyColor;
         this.ctx.beginPath();
-        this.ctx.roundRect(-w * 0.46, -h * 0.88, w * 0.92, h * 0.84, [12, 12, 6, 6]);
+        if (this.ctx.roundRect) {
+            this.ctx.roundRect(-w * 0.46, -h * 0.88, w * 0.92, h * 0.84, [12, 12, 6, 6]);
+        } else {
+            this.ctx.rect(-w * 0.46, -h * 0.88, w * 0.92, h * 0.84);
+        }
         this.ctx.fill();
 
         // Linha de luz superior (Highlight)

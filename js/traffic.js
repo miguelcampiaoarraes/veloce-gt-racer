@@ -136,12 +136,18 @@ class TrafficCar {
 
     drawVehicleBody(ctx, x, y, w, h, type) {
         ctx.beginPath();
-        if (type === 'suv') {
-            // SUV mais alto e quadrado
-            ctx.roundRect(x, y, w, h, [6, 6, 2, 2]);
+        if (ctx.roundRect) {
+            if (type === 'suv') {
+                ctx.roundRect(x, y, w, h, [6, 6, 2, 2]);
+            } else {
+                ctx.roundRect(x, y + h * 0.15, w, h * 0.85, [8, 8, 4, 4]);
+            }
         } else {
-            // Sedan / Coupe com cantos esportivos
-            ctx.roundRect(x, y + h * 0.15, w, h * 0.85, [8, 8, 4, 4]);
+            if (type === 'suv') {
+                ctx.rect(x, y, w, h);
+            } else {
+                ctx.rect(x, y + h * 0.15, w, h * 0.85);
+            }
         }
         ctx.fill();
 

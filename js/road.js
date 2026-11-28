@@ -4,6 +4,13 @@
  * iluminação dinâmica dia/entardecer/noite e postes com reflexo no asfalto.
  */
 
+// Polyfill de compatibilidade para navegadores sem roundRect nativo
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, radii) {
+        this.rect(x, y, w, h);
+    };
+}
+
 class RoadEngine {
     constructor() {
         this.segments = [];
@@ -29,7 +36,7 @@ class RoadEngine {
         p.camera.x = (p.world.x || 0) - cameraX;
         p.camera.y = (p.world.y || 0) - cameraY;
         p.camera.z = (p.world.z || 0) - cameraZ;
-        p.screen.scale = cameraDepth / p.camera.z;
+        p.screen.scale = cameraDepth / (p.camera.z || 0.001);
         p.screen.x = Math.round((width / 2) + (p.screen.scale * p.camera.x * width / 2));
         p.screen.y = Math.round((height / 2) - (p.screen.scale * p.camera.y * height / 2));
         p.screen.w = Math.round(p.screen.scale * roadWidth * width / 2);
@@ -134,28 +141,37 @@ class RoadEngine {
     }
 
     findSegment(z) {
-        return this.segments[Math.floor(z / this.segmentLength) % this.segments.length];
+        if (!this.segments || this.segments.length === 0) return null;
+        let index = Math.floor(z / this.segmentLength) % this.segments.length;
+        if (index < 0) index += this.segments.length;
+        return this.segments[index];
     }
 
     /**
      * Renderização da Pista em Canvas
      */
     render(ctx, width, height, cameraPositionZ, playerX, playerPitch, playerRoll, headlightActive) {
-        const baseSegment = this.findSegment(cameraPositionZ);
-        const basePercent = (cameraPositionZ % this.segmentLength) / this.segmentLength;
-        const playerSegment = this.findSegment(cameraPositionZ + this.playerZ);
+        if (!this.segments || this.segments.length === 0) return;
+        let baseSegment = this.findSegment(cameraPositionZ);
+        if (!baseSegment) baseSegment = this.segments[0];
+        if (!baseSegment) return;
+
+        const basePercent = (((cameraPositionZ % this.segmentLength) + this.segmentLength) % this.segmentLength) / this.segmentLength;
+        const playerSegment = this.findSegment(cameraPositionZ + this.playerZ) || baseSegment;
 
         let maxY = height;
         let x = 0;
-        let dx = -(baseSegment.curve * basePercent);
+        let dx = -( (baseSegment.curve || 0) * basePercent );
 
         const cameraX = playerX * this.roadWidth;
         // Altura dinâmica da câmera reagindo a subidas/descidas e aceleração
-        const cameraY = this.cameraHeight + baseSegment.p1.world.y + (playerPitch * 800);
+        const cameraY = this.cameraHeight + (baseSegment.p1?.world?.y || 0) + (playerPitch * 800);
 
         // Desenha os segmentos da frente para trás (Painter's Algorithm invertido com clip)
         for (let n = 0; n < this.drawDistance; n++) {
             const segment = this.segments[(baseSegment.index + n) % this.segments.length];
+            if (!segment) continue;
+
             segment.looped = segment.index < baseSegment.index;
             segment.fog = this.calculateFog(n, this.drawDistance);
 
@@ -182,7 +198,7 @@ class RoadEngine {
             );
 
             x = x + dx;
-            dx = dx + segment.curve;
+            dx = dx + (segment.curve || 0);
 
             if ((segment.p1.camera.z <= this.cameraDepth) ||
                 (segment.p2.screen.y >= segment.p1.screen.y) ||
@@ -198,6 +214,24 @@ class RoadEngine {
         // Renderiza objetos da beira da estrada e carros em ordem reversa (do mais distante ao mais próximo)
         for (let n = this.drawDistance - 1; n > 0; n--) {
             const segment = this.segments[(baseSegment.index + n) % this.segments.length];
+            if (!segment) continue;
+
+            // Renderiza carros do tráfego nesse segmento
+            if (segment.cars && segment.cars.length > 0) {
+                for (let c = 0; c < segment.cars.length; c++) {
+                    const car = segment.cars[c];
+                    car.render(ctx, segment, width, height, this.roadWidth);
+                }
+            }
+
+            // Renderiza sprites cenográficos
+            if (segment.sprites && segment.sprites.length > 0) {
+                for (let s = 0; s < segment.sprites.length; s++) {
+                    this.renderScenerySprite(ctx, segment, segment.sprites[s], width, height);
+                }
+            }
+        }
+    }
 
             // Renderiza carros do tráfego nesse segmento
             if (segment.cars && segment.cars.length > 0) {

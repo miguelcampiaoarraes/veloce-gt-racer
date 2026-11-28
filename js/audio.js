@@ -35,6 +35,9 @@ class AudioEngine {
         if (!AudioContext) return;
 
         this.ctx = new AudioContext();
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
 
         // Master Gain
         this.masterGain = this.ctx.createGain();

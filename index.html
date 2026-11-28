@@ -231,6 +231,8 @@
             // Iniciar Jogo
             btnStart.addEventListener('click', () => {
                 startModal.classList.remove('active');
+                setTimeout(() => { startModal.style.display = 'none'; }, 300);
+                window.focus();
                 game.start();
             });
 
