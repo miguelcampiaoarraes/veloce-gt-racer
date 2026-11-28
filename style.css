@@ -1,0 +1,636 @@
+/* ==========================================================================
+   Retro-Realistic Racer - Glassmorphism Cockpit UI & Estilo Automotivo
+   ========================================================================== */
+
+:root {
+    --bg-dark: #0a0c10;
+    --hud-bg: rgba(14, 18, 27, 0.75);
+    --hud-border: rgba(255, 255, 255, 0.12);
+    --accent-red: #ef4444;
+    --accent-orange: #f97316;
+    --accent-cyan: #06b6d4;
+    --accent-blue: #3b82f6;
+    --accent-green: #10b981;
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+    --font-mono: 'Consolas', 'Courier New', monospace;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-dark);
+    font-family: var(--font-ui);
+    color: var(--text-primary);
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+}
+
+canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+}
+
+/* ==========================================================================
+   HUD Superior (Top Bar)
+   ========================================================================== */
+
+#top-hud {
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    right: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.hud-panel {
+    background: var(--hud-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--hud-border);
+    border-radius: 12px;
+    padding: 10px 18px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+}
+
+.score-display {
+    display: flex;
+    flex-direction: column;
+}
+
+.score-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--accent-orange);
+    text-transform: uppercase;
+}
+
+.score-val {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+
+/* Espelho Retrovisor */
+#rear-mirror {
+    width: 220px;
+    height: 54px;
+    border-radius: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: #0f172a;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+#mirrorCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.mirror-label {
+    position: absolute;
+    bottom: 2px;
+    font-size: 8px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.6);
+    letter-spacing: 2px;
+    pointer-events: none;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+.top-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-icon {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--hud-border);
+    color: var(--text-primary);
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.btn-icon:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   Near-Miss Banner
+   ========================================================================== */
+
+#near-miss-banner {
+    position: absolute;
+    top: 110px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.7);
+    background: linear-gradient(90deg, transparent, rgba(239, 68, 68, 0.85), transparent);
+    padding: 10px 40px;
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 900;
+    font-style: italic;
+    color: #fff;
+    text-shadow: 0 0 12px #ff2200;
+    border-radius: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 15;
+}
+
+#near-miss-banner.show-banner {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.1);
+}
+
+/* ==========================================================================
+   Cockpit Dashboard Inferior (Velocímetro & Tacômetro)
+   ========================================================================== */
+
+#bottom-hud {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+/* Telemetria de Forças G */
+#g-meter-container {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.g-circle {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+}
+
+.g-cross-h, .g-cross-v {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.15);
+}
+.g-cross-h { width: 100%; height: 1px; }
+.g-cross-v { height: 100%; width: 1px; }
+
+#g-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent-orange);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent-orange);
+    transition: transform 0.05s ease-out;
+}
+
+.g-label {
+    position: absolute;
+    bottom: 4px;
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+/* Cluster do Painel Digital/Analógico */
+#instrument-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cluster-card {
+    background: var(--hud-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--hud-border);
+    border-radius: 18px;
+    padding: 16px 24px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.speedo-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+#hud-speed-value {
+    font-family: var(--font-mono);
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1;
+    color: #ffffff;
+    letter-spacing: -2px;
+}
+
+.speedo-meta {
+    display: flex;
+    flex-direction: column;
+}
+
+#hud-unit {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--accent-orange);
+    letter-spacing: 1px;
+}
+
+.gear-badge {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    padding: 2px 8px;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #38bdf8;
+    text-align: center;
+}
+
+#hud-gear-val {
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff;
+}
+
+/* Barra de RPM (Tacômetro) */
+.rpm-container {
+    margin-top: 10px;
+    width: 240px;
+}
+
+.rpm-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.rpm-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+#hud-rpm-progress {
+    height: 100%;
+    width: 10%;
+    background: linear-gradient(90deg, #10b981 0%, #f59e0b 70%, #ef4444 90%);
+    border-radius: 4px;
+    transition: width 0.04s linear;
+}
+
+#hud-rpm-progress.redline-pulse {
+    animation: redlineFlicker 0.08s infinite alternate;
+}
+
+@keyframes redlineFlicker {
+    from { opacity: 0.8; filter: drop-shadow(0 0 6px #ff0000); }
+    to { opacity: 1; filter: drop-shadow(0 0 16px #ff0000); }
+}
+
+/* Barra de Nitro (NOS) */
+.nitro-container {
+    margin-top: 8px;
+    width: 240px;
+}
+
+.nitro-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent-cyan);
+    margin-bottom: 4px;
+}
+
+.nitro-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+#hud-nitro-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #0284c7, #38bdf8);
+    box-shadow: 0 0 8px #06b6d4;
+    transition: width 0.08s linear;
+}
+
+#hud-nitro-fill.nitro-active-glow {
+    background: #ffffff;
+    box-shadow: 0 0 16px #38bdf8;
+}
+
+/* ==========================================================================
+   Controles Touch para Celular / Tablet
+   ========================================================================== */
+
+#mobile-controls {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    display: none; /* Ativado via media query em telas touch */
+    justify-content: space-between;
+    align-items: flex-end;
+    z-index: 20;
+    pointer-events: none;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+    #mobile-controls {
+        display: flex;
+    }
+    #bottom-hud {
+        bottom: 120px;
+        right: 16px;
+        transform: scale(0.85);
+        transform-origin: bottom right;
+    }
+}
+
+.touch-cluster {
+    display: flex;
+    gap: 12px;
+    pointer-events: auto;
+}
+
+.touch-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(20, 26, 38, 0.85);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s, background 0.1s;
+}
+
+.touch-btn:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.touch-btn.btn-pedal-gas {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.8), rgba(5, 150, 105, 0.9));
+    height: 84px;
+    border-radius: 20px;
+}
+
+.touch-btn.btn-pedal-brake {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.8), rgba(185, 28, 28, 0.9));
+    height: 74px;
+    border-radius: 18px;
+}
+
+.touch-btn.btn-nitro {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.8), rgba(2, 132, 199, 0.9));
+}
+
+/* ==========================================================================
+   Modais & Menus (Tela Inicial / Pausa)
+   ========================================================================== */
+
+.modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 7, 12, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.modal-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.menu-card {
+    background: rgba(18, 24, 38, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 24px;
+    padding: 36px 44px;
+    max-width: 580px;
+    width: 90%;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    text-align: center;
+}
+
+.game-title {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, #f97316, #ef4444, #38bdf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+}
+
+.game-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+    letter-spacing: 1.5px;
+}
+
+.config-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 28px;
+    text-align: left;
+}
+
+.config-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.car-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.car-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+}
+
+.car-card.selected {
+    border-color: var(--accent-orange);
+    background: rgba(249, 115, 22, 0.12);
+}
+
+.car-card img {
+    height: 70px;
+    object-fit: contain;
+    margin-bottom: 8px;
+    image-rendering: pixelated;
+}
+
+.car-card-name {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.car-card-specs {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.options-row {
+    display: flex;
+    gap: 10px;
+}
+
+.opt-pill {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+}
+
+.opt-pill.active {
+    background: var(--accent-orange);
+    color: #fff;
+    border-color: var(--accent-orange);
+}
+
+.controls-guide {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 24px;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: left;
+}
+
+.controls-guide span {
+    color: #fff;
+    font-weight: 700;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    border: none;
+    border-radius: 12px;
+    padding: 16px 36px;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(249, 115, 22, 0.4);
+    transition: all 0.2s;
+    width: 100%;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(249, 115, 22, 0.6);
+}
+
+.btn-primary:active {
+    transform: translateY(1px);
+}

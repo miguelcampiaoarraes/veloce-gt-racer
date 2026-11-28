@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Veloce GT - Realistic Behind Racer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Canvas Principal de Renderização 3D/Behind -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- HUD Superior -->
+        <header id="top-hud">
+            <div class="hud-panel score-display">
+                <span class="score-label">Pontuação</span>
+                <span id="hud-score-value" class="score-val">0</span>
+            </div>
+
+            <!-- Espelho Retrovisor Superior -->
+            <div id="rear-mirror">
+                <canvas id="mirrorCanvas" width="220" height="54"></canvas>
+                <span class="mirror-label">REAR VIEW</span>
+            </div>
+
+            <div class="top-actions">
+                <button id="btn-camera" class="btn-icon" title="Trocar Câmera (Tecla C)">📷</button>
+                <button id="btn-headlights" class="btn-icon" title="Faróis (Tecla L)">💡</button>
+                <button id="btn-sound" class="btn-icon" title="Silenciar Áudio">🔊</button>
+                <button id="btn-pause" class="btn-icon" title="Pausar (ESC)">⏸️</button>
+            </div>
+        </header>
+
+        <!-- Banner de Ultrapassagem Perigosa (Near Miss) -->
+        <div id="near-miss-banner">+250 NEAR MISS!</div>
+
+        <!-- Cockpit Inferior Direito: Telemetria, Velocímetro e Tacômetro -->
+        <footer id="bottom-hud">
+            <!-- Medidor de Forças G (Friction Circle) -->
+            <div id="g-meter-container" title="Forças G Dinâmicas (Aceleração, Frenagem e Curvas)">
+                <div class="g-circle"></div>
+                <div class="g-cross-h"></div>
+                <div class="g-cross-v"></div>
+                <div id="g-dot"></div>
+                <span class="g-label">G-FORCE</span>
+            </div>
+
+            <!-- Instrument Cluster -->
+            <div id="instrument-cluster">
+                <div class="cluster-card">
+                    <div class="speedo-row">
+                        <span id="hud-speed-value">0</span>
+                        <div class="speedo-meta">
+                            <span id="hud-unit">KM/H</span>
+                            <div class="gear-badge">GEAR <span id="hud-gear-val">1</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Tacômetro (RPM Bar) -->
+                    <div class="rpm-container">
+                        <div class="rpm-meta">
+                            <span>RPM x1000</span>
+                            <span>REDLINE 8.5K</span>
+                        </div>
+                        <div class="rpm-track">
+                            <div id="hud-rpm-progress"></div>
+                        </div>
+                    </div>
+
+                    <!-- Nitro Gauge (NOS) -->
+                    <div class="nitro-container">
+                        <div class="nitro-meta">
+                            <span>NITROUS (NOS)</span>
+                            <span>READY</span>
+                        </div>
+                        <div class="nitro-track">
+                            <div id="hud-nitro-fill"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Controles Virtuais Touch (Mobile / Tablet) -->
+        <div id="mobile-controls">
+            <div class="touch-cluster">
+                <button id="touch-left" class="touch-btn">◀</button>
+                <button id="touch-right" class="touch-btn">▶</button>
+            </div>
+            <div class="touch-cluster">
+                <button id="touch-brake" class="touch-btn btn-pedal-brake">FREIO</button>
+                <button id="touch-gas" class="touch-btn btn-pedal-gas">GAS</button>
+                <button id="touch-nitro" class="touch-btn btn-nitro">NOS</button>
+            </div>
+        </div>
+
+        <!-- Modal de Tela Inicial / Garagem -->
+        <div id="start-modal" class="modal-overlay active">
+            <div class="menu-card">
+                <h1 class="game-title">VELOCE GT</h1>
+                <p class="game-subtitle">EXPERIÊNCIA REALISTA • VISÃO BEHIND THE CAR</p>
+
+                <div class="config-section">
+                    <div class="config-label">Selecione seu Superesportivo:</div>
+                    <div class="car-selector">
+                        <div id="select-car-orange" class="car-card selected">
+                            <img src="assets/car_orange_trans.png" alt="Veloce GT Orange">
+                            <div class="car-card-name">Veloce GT</div>
+                            <div class="car-card-specs">650 HP • V10 Aspirado</div>
+                        </div>
+                        <div id="select-car-dark" class="car-card">
+                            <img src="assets/car_dark.jpg" alt="Monaco Nero Hypercar">
+                            <div class="car-card-name">Monaco Nero</div>
+                            <div class="car-card-specs">780 HP • Twin-Turbo</div>
+                        </div>
+                    </div>
+
+                    <div class="config-label">Transmissão:</div>
+                    <div class="options-row">
+                        <div id="trans-auto" class="opt-pill active">Automática (6 Marchas)</div>
+                        <div id="trans-manual" class="opt-pill">Manual (Q / E)</div>
+                    </div>
+
+                    <div class="config-label">Clima & Horário:</div>
+                    <div class="options-row">
+                        <div id="tod-dusk" class="opt-pill active">Entardecer (Dusk)</div>
+                        <div id="tod-night" class="opt-pill">Noturno (City Lights)</div>
+                        <div id="tod-day" class="opt-pill">Diurno</div>
+                    </div>
+                </div>
+
+                <div class="controls-guide">
+                    <div><span>W / ↑</span> : Acelerar</div>
+                    <div><span>S / ↓</span> : Freio / Ré</div>
+                    <div><span>A / D / ← →</span> : Esterçar Volante</div>
+                    <div><span>ESPAÇO</span> : Freio de Mão (Drift)</div>
+                    <div><span>SHIFT / N</span> : Injeção de Nitro (NOS)</div>
+                    <div><span>Q / E</span> : Reduzir / Subir Marcha</div>
+                    <div><span>C</span> : Alternar Câmera</div>
+                    <div><span>L</span> : Ligar / Desligar Faróis</div>
+                </div>
+
+                <button id="btn-start-game" class="btn-primary">INICIAR MOTOR</button>
+            </div>
+        </div>
+
+        <!-- Modal de Pausa -->
+        <div id="pause-modal" class="modal-overlay">
+            <div class="menu-card">
+                <h2 class="game-title">CORRIDA PAUSADA</h2>
+                <p class="game-subtitle">Ajuste suas opções ou retorne à pista</p>
+                <div style="display:flex; flex-direction:column; gap:12px; margin-top:20px;">
+                    <button id="btn-resume" class="btn-primary">RETOMAR CORRIDA</button>
+                    <button id="btn-restart" class="btn-primary" style="background: rgba(255,255,255,0.1); box-shadow:none;">REINICIAR PISTA</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Módulos do Motor do Jogo -->
+    <script src="js/audio.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/road.js"></script>
+    <script src="js/traffic.js"></script>
+    <script src="js/particles.js"></script>
+    <script src="js/controls.js"></script>
+    <script src="js/hud.js"></script>
+    <script src="js/game.js"></script>
+
+    <!-- Script de Inicialização e Vinculação de Interface -->
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            const game = new GameManager();
+
+            // Configuração dos Botões do Menu
+            const startModal = document.getElementById('start-modal');
+            const pauseModal = document.getElementById('pause-modal');
+            const btnStart = document.getElementById('btn-start-game');
+            const btnResume = document.getElementById('btn-resume');
+            const btnRestart = document.getElementById('btn-restart');
+            const btnSound = document.getElementById('btn-sound');
+            const btnCamera = document.getElementById('btn-camera');
+            const btnHeadlights = document.getElementById('btn-headlights');
+            const btnPause = document.getElementById('btn-pause');
+
+            // Seleção de Carro
+            const carOrange = document.getElementById('select-car-orange');
+            const carDark = document.getElementById('select-car-dark');
+            carOrange.addEventListener('click', () => {
+                carOrange.classList.add('selected');
+                carDark.classList.remove('selected');
+                game.playerCarType = 'orange';
+            });
+            carDark.addEventListener('click', () => {
+                carDark.classList.add('selected');
+                carOrange.classList.remove('selected');
+                game.playerCarType = 'dark';
+            });
+
+            // Seleção de Transmissão
+            const transAuto = document.getElementById('trans-auto');
+            const transManual = document.getElementById('trans-manual');
+            transAuto.addEventListener('click', () => {
+                transAuto.classList.add('active');
+                transManual.classList.remove('active');
+                game.physics.transmissionMode = 'auto';
+            });
+            transManual.addEventListener('click', () => {
+                transManual.classList.add('active');
+                transAuto.classList.remove('active');
+                game.physics.transmissionMode = 'manual';
+            });
+
+            // Seleção de Clima / Horário
+            const todDusk = document.getElementById('tod-dusk');
+            const todNight = document.getElementById('tod-night');
+            const todDay = document.getElementById('tod-day');
+            const setTod = (mode, elem) => {
+                [todDusk, todNight, todDay].forEach(e => e.classList.remove('active'));
+                elem.classList.add('active');
+                game.road.timeOfDay = mode;
+                if (mode === 'night') {
+                    game.controls.keys.headlights = true;
+                }
+            };
+            todDusk.addEventListener('click', () => setTod('dusk', todDusk));
+            todNight.addEventListener('click', () => setTod('night', todNight));
+            todDay.addEventListener('click', () => setTod('day', todDay));
+
+            // Iniciar Jogo
+            btnStart.addEventListener('click', () => {
+                startModal.classList.remove('active');
+                game.start();
+            });
+
+            // Retomar / Pausar
+            btnResume.addEventListener('click', () => {
+                game.isPaused = false;
+                pauseModal.classList.remove('active');
+            });
+            btnPause.addEventListener('click', () => {
+                game.isPaused = !game.isPaused;
+                pauseModal.classList.toggle('active', game.isPaused);
+            });
+            btnRestart.addEventListener('click', () => {
+                window.location.reload();
+            });
+
+            // Ações do Top HUD
+            btnSound.addEventListener('click', () => {
+                const muted = game.audio.toggleMute();
+                btnSound.textContent = muted ? '🔇' : '🔊';
+            });
+            btnCamera.addEventListener('click', () => {
+                game.toggleCamera();
+            });
+            btnHeadlights.addEventListener('click', () => {
+                game.controls.keys.headlights = !game.controls.keys.headlights;
+                btnHeadlights.style.color = game.controls.keys.headlights ? '#facc15' : '#f8fafc';
+            });
+
+            // Vinculação de Controles Touch
+            const bindTouch = (elemId, onDown, onUp) => {
+                const elem = document.getElementById(elemId);
+                if (!elem) return;
+                elem.addEventListener('touchstart', (e) => { e.preventDefault(); onDown(); });
+                elem.addEventListener('touchend', (e) => { e.preventDefault(); onUp(); });
+                elem.addEventListener('mousedown', (e) => { e.preventDefault(); onDown(); });
+                elem.addEventListener('mouseup', (e) => { e.preventDefault(); onUp(); });
+                elem.addEventListener('mouseleave', (e) => { e.preventDefault(); onUp(); });
+            };
+
+            bindTouch('touch-gas', () => game.controls.touchInputs.throttle = 1.0, () => game.controls.touchInputs.throttle = 0);
+            bindTouch('touch-brake', () => game.controls.touchInputs.brake = 1.0, () => game.controls.touchInputs.brake = 0);
+            bindTouch('touch-left', () => game.controls.touchInputs.steer = -1.0, () => game.controls.touchInputs.steer = 0);
+            bindTouch('touch-right', () => game.controls.touchInputs.steer = 1.0, () => game.controls.touchInputs.steer = 0);
+            bindTouch('touch-nitro', () => game.controls.touchInputs.nitro = true, () => game.controls.touchInputs.nitro = false);
+        });
+    </script>
+</body>
+</html>
